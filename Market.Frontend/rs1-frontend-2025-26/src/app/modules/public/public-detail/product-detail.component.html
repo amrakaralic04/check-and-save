@@ -1,4 +1,29 @@
 <section class="detail-page">
+  <a mat-button routerLink="/">
+    <mat-icon>arrow_back</mat-icon>
+    Nazad na pretragu
+  </a>
+
+  @if (productState$ | async; as state) {
+    @if (state.status === 'ready') {
+      <mat-card class="detail-card">
+        <app-product-image-carousel [images]="state.images"></app-product-image-carousel>
+
+        <div class="content">
+          <span class="category">{{ state.product.categoryName }}</span>
+          <h1>{{ state.product.name }}</h1>
+          <p>{{ state.product.description }}</p>
+          <div class="meta-item"><strong>Brend:</strong> {{ state.product.brandName }}</div>
+          <div class="price"><app-catalog-price [amount]="state.price" /></div>
+          @if (!isAuthenticated()) {
+            <a mat-stroked-button routerLink="/auth/login" [queryParams]="loginParams">Prijavi se za cijene</a>
+          }
+        </div>
+      </mat-card>
+    } @else if (state.status === 'loading') {
+      <p>Učitavanje proizvoda...</p>
+    } @else {
+      <p>{{ state.message }}</p>
   <button mat-button routerLink="/search">
     <mat-icon>arrow_back</mat-icon>
     Nazad na pretragu

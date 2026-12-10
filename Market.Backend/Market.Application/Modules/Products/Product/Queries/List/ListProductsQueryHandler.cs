@@ -1,6 +1,6 @@
 ﻿namespace Market.Application.Modules.Products.Product.Queries.List
 {
-    public sealed class ListProductsQueryHandler(IAppDbContext ctx) : IRequestHandler<ListProductsQuery, PageResult<ListProductsQueryDto>>
+    public sealed class ListProductsQueryHandler(IAppDbContext ctx, IAppCurrentUser currentUser) : IRequestHandler<ListProductsQuery, PageResult<ListProductsQueryDto>>
     {
         public async Task<PageResult<ListProductsQueryDto>> Handle(ListProductsQuery request, CancellationToken ct)
         {
@@ -25,6 +25,8 @@
                 q = q.Where(x => x.StoreEntityId == request.StoreEntityId.Value);
 
             var pq = q.OrderBy(x => x.Id).Select(x => new ListProductsQueryDto
+            var showPrices = currentUser.IsAuthenticated;
+            var pq = q.Select(x => new ListProductsQueryDto
             {
                 Id = x.Id,
                 StoreEntityId = x.StoreEntityId,
@@ -33,7 +35,7 @@
                 BrandEntityId = x.BrandEntityId,
                 Name = x.Name,
                 StoreLabel = x.StoreEntity != null ? x.StoreEntity.Name : string.Empty,
-                LowestPrice = x.Prices.Select(p => (int?)p.Amount).Min(),
+                LowestPrice = showPrices ? x.Prices.Select(p => (int?)p.Amount).Min() : null,
                 DateAdded = x.DateAdded,
                 ImageURL = x.ImageURL
             });
