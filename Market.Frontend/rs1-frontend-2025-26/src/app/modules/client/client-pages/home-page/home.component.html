@@ -18,7 +18,7 @@
             type="text"
             placeholder="Pretraži proizvode (npr. mlijeko, kafa, čokolada...)"
             [(ngModel)]="searchTerm"
-            (ngModelChange)="onSearchTermChange($event)"
+            (keyup.enter)="onSearch()"
           />
           <button class="search-btn" type="button" (click)="onSearch()">Pretraži</button>
         </div>
@@ -159,7 +159,41 @@
           </div>
         </article>
       </div>
+      <ng-container *ngIf="activeCategory !== 'prodavnice'">
+        <p *ngIf="isLoadingProducts" role="status">Učitavanje proizvoda…</p>
 
+        <p *ngIf="productsError" role="alert">{{ productsError }}</p>
+
+        <p *ngIf="!isLoadingProducts && !productsError && visibleProducts.length === 0">
+          Nema proizvoda za odabrani prikaz.
+        </p>
+
+        <nav
+          class="section-head"
+          *ngIf="!isLoadingProducts && !productsError && totalPages > 1"
+          aria-label="Stranice proizvoda"
+        >
+          <button
+            class="btn outline small"
+            type="button"
+            [disabled]="currentPage <= 1"
+            (click)="changeProductPage(currentPage - 1)"
+          >
+            Prethodna
+          </button>
+
+          <span>Stranica {{ currentPage }} od {{ totalPages }}</span>
+
+          <button
+            class="btn outline small"
+            type="button"
+            [disabled]="currentPage >= totalPages"
+            (click)="changeProductPage(currentPage + 1)"
+          >
+            Sljedeća
+          </button>
+        </nav>
+      </ng-container>
       <div class="stores" *ngIf="activeCategory === 'prodavnice'">
         <div class="store-card" *ngFor="let s of visibleStores; trackBy: trackByStore">
           <div class="store-title">{{ s.name }}</div>

@@ -1,4 +1,6 @@
-import { Component, computed, inject, OnInit } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import type { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -65,7 +67,14 @@ export class HomeComponent implements OnInit {
 
   userProfile: UserProfileDto | null = null;
 
-  private productCache: Map<string, Product[]> = new Map();
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly productPageSize = 12;
+  private productsRequest?: Subscription;
+  private appliedSearchTerm = '';
+
+  currentPage = 1;
+  totalPages = 0;
+  productsError = '';
 
   private readonly popularTab: CategoryTab = {
     key: 'popularno',
@@ -148,7 +157,7 @@ export class HomeComponent implements OnInit {
       });
     }
     this.loadCategoryTabs();
-    this.loadProductsFromApi();
+
   }
   private loadCategoryTabs(): void {
     this.categoriesApi.list({ paging: { page: 1, pageSize: 10000 } }).subscribe({
@@ -171,49 +180,84 @@ export class HomeComponent implements OnInit {
           this.activeCategory = storedCategory;
         }
 
-        this.updateActiveContent();
+        this.loadProductsFromApi(1);
       },
       error: () => {
         this.categoryTabsError = 'Kategorije trenutno nije moguće učitati.';
+        this.loadProductsFromApi(1);
       },
     });
   }
-  private loadProductsFromApi(): void {
-    this.isLoadingProducts = true;
+  private loadProductsFromApi(page: number): void {
+    this.productsRequest?.unsubscribe();
+
+    this.currentPage = page;
+    this.visibleProducts = [];
+    this.productsError = '';
+    this.visibleStores = this.activeCategory === 'prodavnice' ? this.stores : [];
+
+    if (this.activeCategory === 'prodavnice') {
+      this.isLoadingProducts = false;
+      this.totalPages = 0;
+      return;
+    }
 
     const query = new ListProductsQuery();
-    query.paging = { page: 1, pageSize: 50 };
+    query.paging = { page, pageSize: this.productPageSize };
+    query.search = this.appliedSearchTerm;
 
-    this.productsApi.list(query).subscribe({
-      next: (response) => {
-        const mapped: Product[] = response.items.map((p: any) => ({
-          id: p.id,
-          name: p.name,
-          bestStore: p.storeLabel ?? 'Nepoznato',
-          price: p.lowestPrice ?? 0,
-          category: 'popularno',
-          images: p.imageURL ? [p.imageURL] : [],
-        }));
+    if (this.activeCategory.startsWith('category-')) {
+      query.categoryEntityId = Number(this.activeCategory.slice('category-'.length));
+    }
 
-        this.productCache.set('popularno', mapped);
-        this.isLoadingProducts = false;
-        this.updateActiveContent();
-      },
-      error: () => {
-        this.isLoadingProducts = false;
-        this.updateActiveContent();
-      }
-    });
+    this.isLoadingProducts = true;
+
+    this.productsRequest = this.productsApi.list(query)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          this.visibleProducts = response.items.map((product) => ({
+            id: product.id,
+            name: product.name,
+            bestStore: product.storeLabel ?? 'Nepoznato',
+            price: product.lowestPrice ?? 0,
+            category: this.activeCategory,
+            images: product.imageUrl ? [product.imageUrl] : [],
+          }));
+
+          this.currentPage = response.currentPage;
+          this.totalPages = response.totalPages;
+          this.isLoadingProducts = false;
+        },
+        error: () => {
+          this.totalPages = 0;
+          this.productsError = 'Proizvode trenutno nije moguće učitati.';
+          this.isLoadingProducts = false;
+        },
+      });
   }
 
   setCategory(cat: CategoryKey): void {
     this.activeCategory = cat;
     localStorage.setItem(this.storageKey, cat);
     this.clearCompare();
-    this.updateActiveContent();
+    this.loadProductsFromApi(1);
+    this.scrollTo(cat === 'prodavnice' ? 'stores' : 'popular');
+  }
 
-    if (cat === 'prodavnice') this.scrollTo('stores');
-    else this.scrollTo('popular');
+  changeProductPage(page: number): void {
+    if (
+      this.isLoadingProducts ||
+      page < 1 ||
+      page > this.totalPages ||
+      page === this.currentPage
+    ) {
+      return;
+    }
+
+    this.clearCompare();
+    this.loadProductsFromApi(page);
+    this.scrollTo('popular');
   }
 
   scrollTo(id: string): void {
@@ -232,13 +276,10 @@ export class HomeComponent implements OnInit {
   }
 
   onSearch(): void {
-    this.updateActiveContent();
-    this.scrollTo('popular');
-  }
-
-  onSearchTermChange(value: string): void {
-    this.searchTerm = value;
-    this.updateActiveContent();
+    this.appliedSearchTerm = this.searchTerm.trim();
+    this.clearCompare();
+    this.loadProductsFromApi(1);
+    this.scrollTo(this.activeCategory === 'prodavnice' ? 'stores' : 'popular');
   }
 
   onCompare(p: Product): void {
@@ -277,26 +318,7 @@ export class HomeComponent implements OnInit {
     return store.name;
   }
 
-  private updateActiveContent(): void {
-    const normalizedSearchTerm = this.searchTerm.trim().toLowerCase();
-    const allProducts = this.productCache.get('popularno') ?? [];
 
-    const searchFilter = (product: Product): boolean =>
-      !normalizedSearchTerm ||
-      product.name.toLowerCase().includes(normalizedSearchTerm) ||
-      product.bestStore.toLowerCase().includes(normalizedSearchTerm);
-
-    switch (this.activeCategory) {
-      case 'prodavnice':
-        this.visibleProducts = [];
-        this.visibleStores = this.stores;
-        break;
-      default:
-        this.visibleProducts = allProducts.filter(searchFilter);
-        this.visibleStores = [];
-        break;
-    }
-  }
 
   private isCategoryKey(value: string): value is CategoryKey {
     return this.categoryTabs.some((tab) => tab.key === value);
