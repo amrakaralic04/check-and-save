@@ -1,7 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-
-import { findPublicProductById, PublicProduct } from '../models/public-product.model';
+import { catchError, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
+import { ProductsApiService } from '../../../api-services/products/products-api.service';
 
 @Component({
   selector: 'app-product-detail',
@@ -10,10 +10,36 @@ import { findPublicProductById, PublicProduct } from '../models/public-product.m
   styleUrl: './product-detail.component.scss',
 })
 export class ProductDetailComponent {
-  protected readonly product: PublicProduct | null;
+  private readonly route = inject(ActivatedRoute);
+  private readonly productsApi = inject(ProductsApiService);
 
-  constructor(private readonly route: ActivatedRoute) {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-    this.product = Number.isFinite(id) ? findPublicProductById(id) : null;
-  }
+  protected readonly state$ = this.route.paramMap.pipe(
+    map((params) => Number(params.get('id'))),
+    distinctUntilChanged(),
+    switchMap((id) => {
+      if (!Number.isInteger(id) || id <= 0) {
+        return of({ product: null, images: [], message: 'Proizvod nije pronađen.' });
+      }
+
+      return this.productsApi.getById(id).pipe(
+        map((product) => {
+          const imageUrl = product.imageURL?.trim();
+
+          return {
+            product,
+            images: imageUrl ? [imageUrl] : ['assets/cart-icon.png'],
+            message: '',
+          };
+        }),
+        startWith({ product: null, images: [], message: 'Učitavanje proizvoda…' }),
+        catchError((error) => of({
+          product: null,
+          images: [],
+          message: error.status === 404
+            ? 'Proizvod nije pronađen.'
+            : 'Detalje proizvoda trenutno nije moguće učitati.',
+        })),
+      );
+    }),
+  );
 }

@@ -24,7 +24,7 @@ type Product = {
   id: number;
   name: string;
   bestStore: string;
-  price: number;
+  price: number | null;
   category: string;
   images: string[];
 };
@@ -220,7 +220,7 @@ export class HomeComponent implements OnInit {
             id: product.id,
             name: product.name,
             bestStore: product.storeLabel ?? 'Nepoznato',
-            price: product.lowestPrice ?? 0,
+            price: product.lowestPrice ?? null,
             category: this.activeCategory,
             images: product.imageUrl ? [product.imageUrl] : [],
           }));
@@ -305,11 +305,14 @@ export class HomeComponent implements OnInit {
     return this.compareSelection.some((item) => item.id === productId);
   }
 
-  get compareSavings(): number {
-    if (!this.comparePair) return 0;
-    return Math.abs(this.comparePair.left.price - this.comparePair.right.price);
-  }
+  get compareSavings(): number | null {
+    const leftPrice = this.comparePair?.left.price;
+    const rightPrice = this.comparePair?.right.price;
 
+    return leftPrice != null && rightPrice != null
+      ? Math.abs(leftPrice - rightPrice)
+      : null;
+  }
   trackByProductId(_: number, item: Product): number {
     return item.id;
   }

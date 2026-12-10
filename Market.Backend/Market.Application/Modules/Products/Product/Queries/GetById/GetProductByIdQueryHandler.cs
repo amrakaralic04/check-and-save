@@ -16,6 +16,10 @@
                     Name = x.Name,
                     Description = x.Description,
                     ImageURL = x.ImageURL,
+                    CategoryName = x.CategoryEntity != null ? x.CategoryEntity.Name : null,
+                    BrandName = x.BrandEntity != null ? x.BrandEntity.Name : null,
+                    StoreLabel = x.StoreEntity != null ? x.StoreEntity.Name : null,
+                    LowestPrice = x.Prices.Select(p => (decimal?)p.Amount).Min(),
                     DateAdded = x.DateAdded
                 })
                 .FirstOrDefaultAsync(ct);

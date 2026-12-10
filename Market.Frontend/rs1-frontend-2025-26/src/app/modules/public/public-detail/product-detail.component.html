@@ -1,30 +1,47 @@
 <section class="detail-page">
-  @if (product) {
-    <button mat-button routerLink="/">
-      <mat-icon>arrow_back</mat-icon>
-      Nazad na pretragu
-    </button>
+  <button mat-button routerLink="/">
+    <mat-icon>arrow_back</mat-icon>
+    Nazad na pretragu
+  </button>
 
-    <mat-card class="detail-card">
+  @if (state$ | async; as state) {
+    @if (state.product; as product) {
+      <mat-card class="detail-card">
+        <app-product-image-carousel
+          [images]="state.images"
+          [autoPlay]="false">
+        </app-product-image-carousel>
 
-      <!-- Carousel umjesto single img -->
-      <app-product-image-carousel
-        [images]="product.images"
-        [autoPlay]="true"
-        [intervalMs]="3000">
-      </app-product-image-carousel>
+        <div class="content">
+          @if (product.categoryName) {
+            <span class="category">{{ product.categoryName }}</span>
+          }
 
-      <div class="content">
-        <span class="category">{{ product.category }}</span>
-        <h1>{{ product.name }}</h1>
-        <p>{{ product.description }}</p>
+          <h1>{{ product.name }}</h1>
 
-        <div class="meta-item"><strong>Brend:</strong> {{ product.brand }}</div>
-        <div class="meta-item"><strong>Ocjena:</strong> {{ product.rating }}</div>
-        <div class="price">{{ product.price | currency:'BAM ':'symbol':'1.0-0' }}</div>
-      </div>
-    </mat-card>
-  } @else {
-    <p>Proizvod nije pronađen.</p>
+          @if (product.description) {
+            <p>{{ product.description }}</p>
+          }
+
+          @if (product.brandName) {
+            <div class="meta-item"><strong>Brend:</strong> {{ product.brandName }}</div>
+          }
+
+          @if (product.storeLabel) {
+            <div class="meta-item"><strong>Prodavnica:</strong> {{ product.storeLabel }}</div>
+          }
+
+          <div class="price">
+            @if (product.lowestPrice != null) {
+              {{ product.lowestPrice | number:'1.2-2' }} KM
+            } @else {
+              Cijena nije dostupna
+            }
+          </div>
+        </div>
+      </mat-card>
+    } @else {
+      <p role="status">{{ state.message }}</p>
+    }
   }
 </section>

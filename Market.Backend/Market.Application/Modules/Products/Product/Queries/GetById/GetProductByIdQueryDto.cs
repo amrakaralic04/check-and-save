@@ -11,6 +11,10 @@
         public required string Name { get; init; }
         public required string Description { get; init; }
         public required string ImageURL { get; init; }
+        public string? CategoryName { get; init; }
+        public string? BrandName { get; init; }
+        public string? StoreLabel { get; init; }
+        public decimal? LowestPrice { get; init; }
         public required DateTime DateAdded { get; init; }
     }
 }

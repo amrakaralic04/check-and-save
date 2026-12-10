@@ -88,7 +88,7 @@
               ></app-product-image-carousel>
 
               <div class="compare-item__name">{{ comparePair.left.name }}</div>
-              <div class="compare-item__price">{{ comparePair.left.price.toFixed(2) }} KM</div>
+              {{ comparePair.left.price === null ? 'Cijena nije dostupna' : (comparePair.left.price | number:'1.2-2') + ' KM' }}
               <div class="compare-item__store">{{ comparePair.left.bestStore }}</div>
             </div>
 
@@ -102,13 +102,15 @@
               ></app-product-image-carousel>
 
               <div class="compare-item__name">{{ comparePair.right.name }}</div>
-              <div class="compare-item__price">{{ comparePair.right.price.toFixed(2) }} KM</div>
+              <div class="compare-item__price">
+                {{ comparePair.right.price === null ? 'Cijena nije dostupna' : (comparePair.right.price | number:'1.2-2') + ' KM' }}
+              </div>
               <div class="compare-item__store">{{ comparePair.right.bestStore }}</div>
             </div>
           </div>
 
-          <div class="compare-savings" *ngIf="comparePair">
-            Razlika u cijeni: <strong>{{ compareSavings.toFixed(2) }} KM</strong>
+          <div class="compare-savings" *ngIf="compareSavings !== null">
+            Razlika u cijeni: <strong>{{ compareSavings | number:'1.2-2' }} KM</strong>
           </div>
 
           <button class="btn outline small compare-reset" type="button" (click)="clearCompare()">
@@ -141,11 +143,13 @@
           </div>
 
           <div class="card-body">
-            <div class="name">{{ p.name }}</div>
+            <a class="name" [routerLink]="['/product', p.id]">{{ p.name }}</a>
             <div class="meta">Najniža cijena: {{ p.bestStore }}</div>
 
             <div class="price-row">
-              <div class="price">{{ p.price.toFixed(2) }} KM</div>
+              <div class="price">
+                {{ p.price === null ? 'Cijena nije dostupna' : (p.price | number:'1.2-2') + ' KM' }}
+              </div>
 
               <button
                 class="btn outline small"

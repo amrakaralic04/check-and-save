@@ -33,6 +33,10 @@ export interface GetProductByIdQueryDto {
   name: string;
   description: string;
   imageURL: string;
+  categoryName?: string | null;
+  brandName?: string | null;
+  storeLabel?: string | null;
+  lowestPrice?: number | null;
   dateAdded: string;
 }
 

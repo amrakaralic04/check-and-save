@@ -239,7 +239,7 @@ export class SearchProductsComponent implements OnInit, OnDestroy {
       note: 'Najniža cijena trenutno dostupna.',
       price: product.lowestPrice ?? null,
       imageBg: this.resolveImageBg(index),
-      images: [],
+      images: product.imageUrl?.trim() ? [product.imageUrl.trim()] : [],
     };
   }
 
