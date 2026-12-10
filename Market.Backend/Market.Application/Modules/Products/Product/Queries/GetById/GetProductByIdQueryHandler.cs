@@ -1,9 +1,10 @@
 ﻿namespace Market.Application.Modules.Products.Product.Queries.GetById
 {
-    public sealed class GetProductByIdQueryHandler(IAppDbContext ctx) : IRequestHandler<GetProductByIdQuery, GetProductByIdQueryDto>
+    public sealed class GetProductByIdQueryHandler(IAppDbContext ctx, IAppCurrentUser currentUser) : IRequestHandler<GetProductByIdQuery, GetProductByIdQueryDto>
     {
         public async Task<GetProductByIdQueryDto> Handle(GetProductByIdQuery request, CancellationToken ct)
         {
+            var showPrices = currentUser.IsAuthenticated;
             var product = await ctx.Products
                 .Where(x => x.Id == request.Id)
                 .Select(x => new GetProductByIdQueryDto
@@ -19,7 +20,7 @@
                     CategoryName = x.CategoryEntity != null ? x.CategoryEntity.Name : null,
                     BrandName = x.BrandEntity != null ? x.BrandEntity.Name : null,
                     StoreLabel = x.StoreEntity != null ? x.StoreEntity.Name : null,
-                    LowestPrice = x.Prices.Select(p => (decimal?)p.Amount).Min(),
+                    LowestPrice = showPrices ? x.Prices.Select(p => (decimal?)p.Amount).Min() : null,
                     DateAdded = x.DateAdded
                 })
                 .FirstOrDefaultAsync(ct);

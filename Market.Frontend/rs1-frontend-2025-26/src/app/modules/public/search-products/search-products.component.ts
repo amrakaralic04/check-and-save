@@ -2,6 +2,7 @@ import { afterNextRender, Component, DestroyRef, inject, OnInit } from '@angular
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
+
 import { ToasterService } from '../../../core/services/toaster.service';
 import { CurrentUserService } from '../../../core/services/auth/current-user.service';
 import { FavoritesService } from '../../shared/services/favorites.services';
@@ -40,6 +41,7 @@ export class SearchProductsComponent implements OnInit {
   protected readonly isAuthenticated = inject(CurrentUserService).isAuthenticated;
   protected readonly selectedIds$ = this.comparison.selectedProductIds$;
   protected readonly loginParams = { returnUrl: '/#katalog' };
+
   protected query = '';
   protected categoryId: number | null = null;
   protected categories: { id: number; name: string }[] = [];
@@ -103,6 +105,7 @@ export class SearchProductsComponent implements OnInit {
       price: product.price,
       imageUrl: product.image,
     });
+
     this.toaster.success(this.isFavorite(product.name)
       ? 'Proizvod je dodan u omiljene.'
       : 'Proizvod je uklonjen iz omiljenih.');
@@ -111,6 +114,7 @@ export class SearchProductsComponent implements OnInit {
   protected loadProducts(): void {
     this.loading = true;
     this.loadError = false;
+
     const request = new ListProductsQuery();
     request.paging = allItemsPaging;
 
@@ -121,9 +125,16 @@ export class SearchProductsComponent implements OnInit {
       ),
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ products, categories }) => {
-        const categoryNames = new Map(categories.items.map(({ id, name }) => [id, name]));
+        const categoryNames = new Map(
+          categories.items.map(({ id, name }) => [id, name]),
+        );
+
         this.products = products.items.map((item) => {
-          const image = (item.imageURL ?? item.imageUrl)?.trim();
+          const legacyImage = 'imageURL' in item && typeof item.imageURL === 'string'
+            ? item.imageURL.trim()
+            : '';
+          const image = item.imageUrl?.trim() || legacyImage;
+
           return {
             id: item.id,
             name: item.name,
@@ -134,6 +145,7 @@ export class SearchProductsComponent implements OnInit {
             image: image && image !== 'placeholder' ? image : null,
           };
         });
+
         const categoryIds = new Set(this.products.map((product) => product.categoryId));
         this.categories = categories.items.filter(({ id }) => categoryIds.has(id));
         this.filterProducts();
@@ -144,31 +156,5 @@ export class SearchProductsComponent implements OnInit {
         this.loadError = true;
       },
     });
-  }
-
-  private mapProduct(product: ListProductsQueryDto, index: number): ProductCard {
-    return {
-      id: product.id,
-      name: product.name,
-      category: this.categoryById.get(product.categoryEntityId) ?? `#${product.categoryEntityId}`,
-      storeLabel: product.storeLabel ?? 'Nepoznata prodavnica',
-      note: 'Najniža cijena trenutno dostupna.',
-      price: product.lowestPrice ?? null,
-      imageBg: this.resolveImageBg(index),
-      images: product.imageUrl?.trim() ? [product.imageUrl.trim()] : [],
-    };
-  }
-
-  private resolveImageBg(index: number): string {
-    const gradients = [
-      'linear-gradient(135deg, #fef6e7, #f8d9a0)',
-      'linear-gradient(135deg, #f4faff, #cfe8ff)',
-      'linear-gradient(135deg, #fff8e4, #f9d783)',
-      'linear-gradient(135deg, #f0f7ff, #c7d8ff)',
-      'linear-gradient(135deg, #e7fff9, #b8f2e8)',
-      'linear-gradient(135deg, #fff0f4, #ffd3e0)',
-      'linear-gradient(135deg, #f1fff3, #c7f0cd)'
-    ];
-    return gradients[index % gradients.length];
   }
 }

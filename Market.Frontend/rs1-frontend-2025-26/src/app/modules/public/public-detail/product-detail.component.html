@@ -1,5 +1,5 @@
 <section class="detail-page">
-  <a mat-button routerLink="/">
+  <a mat-button routerLink="/search">
     <mat-icon>arrow_back</mat-icon>
     Nazad na pretragu
   </a>
@@ -7,66 +7,43 @@
   @if (productState$ | async; as state) {
     @if (state.status === 'ready') {
       <mat-card class="detail-card">
-        <app-product-image-carousel [images]="state.images"></app-product-image-carousel>
-
-        <div class="content">
-          <span class="category">{{ state.product.categoryName }}</span>
-          <h1>{{ state.product.name }}</h1>
-          <p>{{ state.product.description }}</p>
-          <div class="meta-item"><strong>Brend:</strong> {{ state.product.brandName }}</div>
-          <div class="price"><app-catalog-price [amount]="state.price" /></div>
-          @if (!isAuthenticated()) {
-            <a mat-stroked-button routerLink="/auth/login" [queryParams]="loginParams">Prijavi se za cijene</a>
-          }
-        </div>
-      </mat-card>
-    } @else if (state.status === 'loading') {
-      <p>Učitavanje proizvoda...</p>
-    } @else {
-      <p>{{ state.message }}</p>
-  <button mat-button routerLink="/search">
-    <mat-icon>arrow_back</mat-icon>
-    Nazad na pretragu
-  </button>
-
-  @if (state$ | async; as state) {
-    @if (state.product; as product) {
-      <mat-card class="detail-card">
         <app-product-image-carousel
           [images]="state.images"
           [autoPlay]="false">
         </app-product-image-carousel>
 
         <div class="content">
-          @if (product.categoryName) {
-            <span class="category">{{ product.categoryName }}</span>
+          @if (state.product.categoryName) {
+            <span class="category">{{ state.product.categoryName }}</span>
           }
 
-          <h1>{{ product.name }}</h1>
+          <h1>{{ state.product.name }}</h1>
 
-          @if (product.description) {
-            <p>{{ product.description }}</p>
+          @if (state.product.description) {
+            <p>{{ state.product.description }}</p>
           }
 
-          @if (product.brandName) {
-            <div class="meta-item"><strong>Brend:</strong> {{ product.brandName }}</div>
+          @if (state.product.brandName) {
+            <div class="meta-item"><strong>Brend:</strong> {{ state.product.brandName }}</div>
           }
 
-          @if (product.storeLabel) {
-            <div class="meta-item"><strong>Prodavnica:</strong> {{ product.storeLabel }}</div>
+          @if (state.product.storeLabel) {
+            <div class="meta-item"><strong>Prodavnica:</strong> {{ state.product.storeLabel }}</div>
           }
 
-          <div class="price">
-            @if (product.lowestPrice != null) {
-              {{ product.lowestPrice | number:'1.2-2' }} KM
-            } @else {
-              Cijena nije dostupna
-            }
-          </div>
+          @if (isAuthenticated()) {
+            <div class="price"><app-catalog-price [amount]="state.price" /></div>
+          } @else {
+            <a mat-stroked-button routerLink="/auth/login" [queryParams]="loginParams">
+              Prijavi se za cijene
+            </a>
+          }
         </div>
       </mat-card>
+    } @else if (state.status === 'loading') {
+      <p role="status">Učitavanje proizvoda…</p>
     } @else {
-      <p role="status">{{ state.message }}</p>
+      <p role="alert">{{ state.message }}</p>
     }
   }
 </section>

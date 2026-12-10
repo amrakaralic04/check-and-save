@@ -24,9 +24,8 @@
             if (request.StoreEntityId.HasValue)
                 q = q.Where(x => x.StoreEntityId == request.StoreEntityId.Value);
 
-            var pq = q.OrderBy(x => x.Id).Select(x => new ListProductsQueryDto
             var showPrices = currentUser.IsAuthenticated;
-            var pq = q.Select(x => new ListProductsQueryDto
+            var pq = q.OrderBy(x => x.Id).Select(x => new ListProductsQueryDto
             {
                 Id = x.Id,
                 StoreEntityId = x.StoreEntityId,
