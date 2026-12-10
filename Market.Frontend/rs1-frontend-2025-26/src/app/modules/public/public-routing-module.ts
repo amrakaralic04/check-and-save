@@ -6,20 +6,12 @@ import { SearchProductsComponent } from './search-products/search-products.compo
 import { ProductDetailComponent } from './public-detail/product-detail.component';
 import { ProductComparisonComponent } from './product-comparison/product-comparison.component';
 const routes: Routes = [
-  {
-    path: '',
-    component: PublicLayoutComponent,
-    children: [
-      {
-        path: '',
-        component: SearchProductsComponent
-      },
-      { path: 'product/:id', component: ProductDetailComponent },
-      { path: 'compare', component: ProductComparisonComponent },
-      { path: 'compare/:leftId/:rightId', component: ProductComparisonComponent },
-      { path: '**', redirectTo: '' }
-    ]
-  }
+  { path: '', pathMatch: 'full', component: PublicLayoutComponent },
+  { path: 'search', component: SearchProductsComponent },
+  { path: 'product/:id', component: ProductDetailComponent },
+  { path: 'compare', component: ProductComparisonComponent },
+  { path: 'compare/:leftId/:rightId', component: ProductComparisonComponent },
+  { path: '**', redirectTo: '' },
 ];
 
 @NgModule({
