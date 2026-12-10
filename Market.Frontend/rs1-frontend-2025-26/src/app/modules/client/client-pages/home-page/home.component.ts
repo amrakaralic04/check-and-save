@@ -144,6 +144,17 @@ export class HomeComponent implements OnInit {
     return this.userLabel.charAt(0).toUpperCase();
   }
 
+  get userAvatarSrc(): string | null {
+    switch (this.userProfile?.avatarLevel) {
+      case 1:
+        return 'assets/avatars/male.avatar.svg';
+      case 2:
+        return 'assets/avatars/female.avatar.svg';
+      default:
+        return null;
+    }
+  }
+
   ngOnInit(): void {
     const storedCategory = localStorage.getItem(this.storageKey);
     if (storedCategory && this.isCategoryKey(storedCategory)) {

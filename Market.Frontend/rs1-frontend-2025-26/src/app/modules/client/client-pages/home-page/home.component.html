@@ -34,7 +34,13 @@
         </button>
 
         <button class="user-pill" type="button" [routerLink]="profileLink">
-          <span class="avatar">{{ userInitials }}</span>
+          <span class="avatar" aria-hidden="true">
+            @if (userAvatarSrc; as avatarSrc) {
+              <img [src]="avatarSrc" alt="" />
+           } @else {
+             {{ userInitials }}
+           }
+          </span>
           <span class="user-text">
             <span class="user-name">{{ userLabel }}</span>
             <span class="user-role">{{ isAuthenticated() ? 'Ulogovan' : 'Prijava' }}</span>
