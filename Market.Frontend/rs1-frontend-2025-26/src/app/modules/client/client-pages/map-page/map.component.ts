@@ -100,8 +100,8 @@ export class MapComponent implements OnInit, OnDestroy {
             }
 
             this.initMap();
-            this.map?.invalidateSize();
-            this.renderMarkers(data);
+            this.renderMarkersWhenReady();
+
           }, { injector: this.injector });
         },
 
@@ -111,6 +111,23 @@ export class MapComponent implements OnInit, OnDestroy {
           this.isLoading.set(false);
         },
       });
+  }
+
+  private renderMarkersWhenReady(): void {
+    const map = this.map;
+
+    if (!map || this.isLoading() || this.hasError()) {
+      return;
+    }
+
+    map.whenReady(() => {
+      if (this.destroyRef.destroyed || this.map !== map) {
+        return;
+      }
+
+      map.invalidateSize();
+      this.renderMarkers(this.branches());
+    });
   }
 
   private clearMarkers(): void {
@@ -131,6 +148,10 @@ export class MapComponent implements OnInit, OnDestroy {
 
     this.clearMarkers();
 
+    if (branches.length === 0) {
+      return;
+    }
+
     branches.forEach((branch) => {
       const marker = L.marker([
         branch.latitude,
@@ -146,11 +167,11 @@ export class MapComponent implements OnInit, OnDestroy {
       this.markers.push(marker);
     });
 
-    if (this.markers.length > 0) {
-      const group = L.featureGroup(this.markers);
+    const group = L.featureGroup(this.markers);
 
-      map.fitBounds(group.getBounds().pad(0.1));
-    }
+    map.fitBounds(group.getBounds().pad(0.1), {
+      maxZoom: 16
+    });
   }
 
   private buildPopupContent(branch: BranchMapItemDto): string {
