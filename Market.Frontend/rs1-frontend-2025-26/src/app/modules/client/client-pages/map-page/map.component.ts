@@ -2,12 +2,16 @@ import {
   Component,
   OnInit,
   OnDestroy,
-  AfterViewInit,
   inject,
   signal,
   ElementRef,
   ViewChild,
+  DestroyRef,
+  Injector,
+  afterNextRender,
 } from '@angular/core';
+
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import * as L from 'leaflet';
@@ -15,7 +19,7 @@ import * as L from 'leaflet';
 import { BranchesApiService } from '../../../../api-services/branches/branches-api.service';
 import { BranchMapItemDto } from '../../../../api-services/branches/branches-api.models';
 
-// Fix za Leaflet default marker ikone (Webpack asset problem)
+
 const defaultIcon = L.icon({
   iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
   iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
@@ -34,10 +38,13 @@ L.Marker.prototype.options.icon = defaultIcon;
   templateUrl: './map.component.html',
   styleUrls: ['./map.component.scss'],
 })
-export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
-  @ViewChild('mapContainer', { static: true }) mapContainer!: ElementRef;
+export class MapComponent implements OnInit, OnDestroy {
+  @ViewChild('mapContainer', { static: true })
+  mapContainer!: ElementRef<HTMLDivElement>;
 
-  private branchesApi = inject(BranchesApiService);
+  private readonly branchesApi = inject(BranchesApiService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   private map: L.Map | null = null;
   private markers: L.Marker[] = [];
@@ -51,20 +58,23 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
     this.loadBranches();
   }
 
-  ngAfterViewInit(): void {
-    setTimeout(() => {
-      this.initMap();
-    }, 0);
-  }
-
   ngOnDestroy(): void {
-    this.map?.remove();
-    this.map = null;
+    this.clearMarkers();
+
+    if (this.map) {
+      this.map.off();
+      this.map.remove();
+      this.map = null;
+    }
   }
 
   private initMap(): void {
+    if (this.map || this.destroyRef.destroyed) {
+      return;
+    }
+
     this.map = L.map(this.mapContainer.nativeElement, {
-      center: [43.3438, 17.8078], // Mostar
+      center: [43.3438, 17.8078],
       zoom: 13,
       zoomControl: true,
     });
@@ -74,38 +84,59 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
         '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       maxZoom: 19,
     }).addTo(this.map);
-
-    // Fix za nepotpuno renderovanje tiles-a
-    setTimeout(() => {
-      this.map?.invalidateSize();
-    }, 100);
   }
 
   private loadBranches(): void {
-    this.branchesApi.getMapBranches().subscribe({
-      next: (data) => {
-        this.branches.set(data);
-        this.isLoading.set(false);
-        this.renderMarkers(data);
-      },
-      error: (err) => {
-        console.error('Failed to load map branches:', err);
-        this.hasError.set(true);
-        this.isLoading.set(false);
-      },
+    this.branchesApi.getMapBranches()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          this.branches.set(data);
+          this.isLoading.set(false);
+
+          afterNextRender(() => {
+            if (this.destroyRef.destroyed) {
+              return;
+            }
+
+            this.initMap();
+            this.map?.invalidateSize();
+            this.renderMarkers(data);
+          }, { injector: this.injector });
+        },
+
+        error: (err) => {
+          console.error('Failed to load map branches:', err);
+          this.hasError.set(true);
+          this.isLoading.set(false);
+        },
+      });
+  }
+
+  private clearMarkers(): void {
+    this.markers.forEach((marker) => {
+      marker.off();
+      marker.remove();
     });
+
+    this.markers = [];
   }
 
   private renderMarkers(branches: BranchMapItemDto[]): void {
-    if (!this.map) return;
+    const map = this.map;
 
-    // Ukloni stare markere
-    this.markers.forEach((m) => m.remove());
-    this.markers = [];
+    if (!map) {
+      return;
+    }
+
+    this.clearMarkers();
 
     branches.forEach((branch) => {
-      const marker = L.marker([branch.latitude, branch.longitude])
-        .addTo(this.map!)
+      const marker = L.marker([
+        branch.latitude,
+        branch.longitude
+      ])
+        .addTo(map)
         .bindPopup(this.buildPopupContent(branch));
 
       marker.on('click', () => {
@@ -115,10 +146,10 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
       this.markers.push(marker);
     });
 
-    // Fit mapa na sve markere ako ih ima
-    if (branches.length > 0) {
+    if (this.markers.length > 0) {
       const group = L.featureGroup(this.markers);
-      this.map.fitBounds(group.getBounds().pad(0.1));
+
+      map.fitBounds(group.getBounds().pad(0.1));
     }
   }
 
